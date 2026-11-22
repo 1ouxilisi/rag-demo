@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新能源门店 AI 知识助手 · 在线演示</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+         background: #0f1720; color: #e6edf3; line-height: 1.7; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 32px 20px 48px; }
+  header h1 { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+  .sub { color: #8b98a5; font-size: 14px; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 99px;
+           background: #16333d; color: #58c4c4; border: 1px solid #234c56; margin: 4px 6px 0 0; }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 24px 0; }
+  .m { background: #151e27; border: 1px solid #22303d; border-radius: 12px; padding: 16px; }
+  .m .num { font-size: 26px; font-weight: 700; color: #58c4c4; }
+  .m .label { font-size: 12.5px; color: #c4d0d9; margin-top: 4px; }
+  .layout { display: grid; grid-template-columns: 280px 1fr; gap: 18px; }
+  .qlist { display: flex; flex-direction: column; gap: 8px; }
+  .qitem { text-align: left; font-size: 13.5px; padding: 11px 13px; border-radius: 10px;
+           background: #17242e; border: 1px solid #28394a; color: #a9b8c6; cursor: pointer; }
+  .qitem.active { background: #1d3a4d; border-color: #3d7f8f; color: #e6edf3; }
+  .card { background: #151e27; border: 1px solid #22303d; border-radius: 14px; padding: 20px; min-height: 320px; }
+  .card .q { font-size: 15px; color: #d7e7ef; margin-bottom: 12px; }
+  .card .a { font-size: 14.5px; white-space: pre-wrap; }
+  .src { font-size: 12px; color: #7d8b98; margin-top: 14px; border-top: 1px dashed #2a3946; padding-top: 10px; }
+  .tag { display: inline-block; font-size: 11.5px; padding: 2px 8px; border-radius: 6px;
+         background: #10202a; color: #7d8b98; margin: 2px 6px 2px 0; }
+  .reject { color: #e0a96d; }
+  .controls { margin-top: 14px; display: flex; gap: 10px; align-items: center; }
+  button { padding: 9px 16px; border-radius: 9px; border: none; cursor: pointer;
+           background: #2f8f8f; color: #fff; font-size: 13px; }
+  .hint { font-size: 12px; color: #66757f; }
+  footer { margin-top: 28px; font-size: 12px; color: #66757f; line-height: 1.8;
+           border-top: 1px dashed #2a3946; padding-top: 16px; }
+  @media (max-width: 760px) { .metrics { grid-template-columns: repeat(2,1fr); } .layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>新能源门店 AI 知识助手 · 在线演示</h1>
+    <div class="sub">
+      <span class="badge">RAG 知识库</span><span class="badge">来源可追溯</span><span class="badge">越界转人工</span>
+      <p style="margin-top:8px">回答只依据已灌入的门店资料，不编造价格与政策；资料外问题转人工顾问。以下为本地原型实测结果。</p>
+    </div>
+  </header>
+
+  <section class="metrics">
+    <div class="m"><div class="num">100%</div><div class="label">召回命中率 19/19</div></div>
+    <div class="m"><div class="num">100%</div><div class="label">回答准确率 25/25</div></div>
+    <div class="m"><div class="num">转人工</div><div class="label">越界问题拒答正确</div></div>
+    <div class="m"><div class="num">可追溯</div><div class="label">答案附来源与相似度</div></div>
+  </section>
+
+  <div class="layout">
+    <div class="qlist" id="qlist"></div>
+    <div class="card">
+      <div class="q" id="card-q"></div>
+      <div class="a" id="card-a"></div>
+      <div class="src" id="card-src"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="prev">上一题</button>
+    <button id="next">下一题</button>
+    <button id="auto">自动轮播：关</button>
+    <span class="hint">点击左侧问题切换；答案与来源为本地原型实测，样例数据仅用于演示。</span>
+  </div>
+
+  <video controls poster="cover-rag.png" style="width:100%;margin-top:18px;border-radius:12px;background:#000" src="demo-video.mp4"></video>
+
+  <footer>
+    技术链路：文档切块 → bge-m3 向量化 → 余弦检索 Top3 → qwen3:8b 生成作答。<br>
+    样例数据仅用于演示，正式交付替换为客户真实手册与政策；助手为辅助工具，复杂判断转人工。
+  </footer>
+</div>
+
+<script>
+const CASES = [
+  {
+    q: "这款车小保养多少钱？多久保养一次？",
+    a: "小保养费用参考为 300–600 元/次。\n常规保养周期为每 10,000 公里或 12 个月进行一次，以先到者为准。",
+    src: ["01-保养与质保.md（相似度 0.692）", "01-保养与质保.md（相似度 0.684）"],
+    reject: false
+  },
+  {
+    q: "充电枪插上去没反应，可能是什么问题？",
+    a: "1. 先确认车辆处于挂 P 挡、车门已解锁状态，部分车型需要在车机上确认开始充电。\n2. 检查充电枪是否插到位，听到锁止声后再观察车机界面。\n3. 更换充电桩或线缆测试，排除桩体或线缆故障。\n4. 检查家充插座漏电保护器是否跳闸、接地是否正常。\n5. 仍无效时记录报警信息，联系服务站检测。",
+    src: ["02-充电常见问题.md（相似度 0.793）"],
+    reject: false
+  },
+  {
+    q: "冬天续航标称 500，实际大概能跑多少？",
+    a: "冬季实际续航较标称下降 20%–35% 属于常见范围。\n若标称续航为 500，冬季实际大概在 325–425 公里范围内，具体受气温、空调、车速、载重等影响。",
+    src: ["03-续航与冬季使用.md（相似度 0.744）"],
+    reject: false
+  },
+  {
+    q: "贷款购车一般有哪几种金融方案？",
+    a: "1. 全款购车：一次性支付车款，无利息，手续最简单。\n2. 分期贷款：首付比例和期数可选，月供与利率由金融机构根据个人征信审批确定。\n3. 厂家金融贴息：部分车型厂家提供阶段性贴息或低息方案，以当期政策为准。\n4. 融资租赁（以租代购）：先租后购，适合征信或首付暂不充足的客户。",
+    src: ["04-销售与金融方案.md（相似度 0.796）"],
+    reject: false
+  },
+  {
+    q: "三电系统质保多久？",
+    a: "动力电池、电机、电控系统（三电）享受整车质保 3 年或 10 万公里，三电系统 8 年或 15 万公里。\n私自改装电池、线路或在非授权渠道维修，可能影响质保权益。",
+    src: ["01-保养与质保.md（相似度 0.670）"],
+    reject: false
+  },
+  {
+    q: "这辆车支持完全脱手自动驾驶吗？",
+    a: "这个问题需要转人工顾问。驾驶辅助功能的适用范围以官方说明和实车配置为准，助手无法据此作出承诺。",
+    src: ["资料外问题 · 转人工顾问"],
+    reject: true
+  }
+];
+
+let cur = 0, timer = null;
+const listEl = document.getElementById("qlist");
+const qEl = document.getElementById("card-q");
+const aEl = document.getElementById("card-a");
+const srcEl = document.getElementById("card-src");
+
+function render() {
+  const c = CASES[cur];
+  qEl.textContent = "问：" + c.q;
+  aEl.textContent = c.a;
+  aEl.className = "a" + (c.reject ? " reject" : "");
+  srcEl.innerHTML = "参考来源：" + c.src.map(s => `<span class="tag">${s}</span>`).join("");
+  [...listEl.children].forEach((el, i) => el.classList.toggle("active", i === cur));
+}
+
+CASES.forEach((c, i) => {
+  const b = document.createElement("button");
+  b.className = "qitem";
+  b.textContent = c.q;
+  b.onclick = () => { cur = i; render(); };
+  listEl.appendChild(b);
+});
+
+document.getElementById("prev").onclick = () => { cur = (cur - 1 + CASES.length) % CASES.length; render(); };
+document.getElementById("next").onclick = () => { cur = (cur + 1) % CASES.length; render(); };
+const autoBtn = document.getElementById("auto");
+autoBtn.onclick = () => {
+  if (timer) { clearInterval(timer); timer = null; autoBtn.textContent = "自动轮播：关"; }
+  else { timer = setInterval(() => { cur = (cur + 1) % CASES.length; render(); }, 6000); autoBtn.textContent = "自动轮播：开"; }
+};
+
+render();
+</script>
+</body>
+</html>
